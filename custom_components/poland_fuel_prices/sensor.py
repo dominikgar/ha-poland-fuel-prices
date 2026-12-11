@@ -108,6 +108,7 @@ class SourceSensor(FuelBase):
         age = snapshot_age(data, dt_util.utcnow())
         interval = self.coordinator.update_interval
         return {'source_url': self.coordinator.url, 'last_error': data.get('last_error'),
+                'missing_fuels': [FUELS[code] for code in data.get('missing_fuels', [])],
                 'refresh_interval_minutes': interval.total_seconds() / 60 if interval else None,
                 'data_age_minutes': round(age.total_seconds() / 60, 1) if age is not None else None,
                 'cache_max_age_hours': CACHE_MAX_AGE.total_seconds() / 3600}

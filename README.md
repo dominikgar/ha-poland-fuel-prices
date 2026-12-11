@@ -29,7 +29,9 @@ Jeżeli komponent 2.0.0 został wcześniej skopiowany ręcznie, pobierz go przez
 
 Regionalne minimum i maksimum nie oznaczają najtańszej i najdroższej stacji w Polsce. Atrybut `regions` pokazuje województwa odpowiadające skrajnej średniej. Zapowiedziana stawka rządowa jest opublikowanym limitem na przyszły okres, nie prognozą analityczną.
 
-Integracja pobiera listę wiadomości ministerstwa i odczytuje kompletną stawkę, tytuł, datę publikacji oraz jawnie podany okres obowiązywania z zajawki danego komunikatu. `source_url` wskazuje pobraną stronę, a `announcement_url` prowadzi do komunikatu.
+Integracja pobiera listę wiadomości ministerstwa i rozpoznaje komunikaty po tytule, niezależnie od zmieniających się nazw adresów. Odczytuje kompletną stawkę, datę publikacji oraz jawnie podany okres obowiązywania. Gdy zajawka nie zawiera wszystkich cen z jednostką zł/l, pobiera pełny komunikat z oficjalnej strony ministerstwa i sprawdza zgodność dat oraz kompletność cen. Nie dopowiada brakujących jednostek. `source_url` wskazuje listę wiadomości, a `announcement_url` prowadzi do komunikatu.
+
+AutoCentrum jest odczytywane zarówno w starszym, jak i nowszym układzie strony. Oznaczenie „-” oznacza brak ceny dla danego paliwa: tylko odpowiednie sensory pozostają niedostępne, pozostałe ceny są aktualizowane normalnie. Diagnostyczny atrybut `missing_fuels` wskazuje paliwa bez średniej krajowej. Brak ceny nie jest zastępowany zerem ani historyczną stawką.
 
 Obsługiwane są pojedyncze dni i zakresy dat w jednym miesiącu, między miesiącami (np. 31 października–2 listopada 2026 r.) oraz między latami, gdy oba lata są jawnie podane. Niepoprawne lub niejednoznaczne daty są odrzucane.
 

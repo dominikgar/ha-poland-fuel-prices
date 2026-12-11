@@ -1,13 +1,14 @@
 """Independent polling and honest freshness reporting for each source."""
 import asyncio
 from datetime import timedelta
+from functools import partial
 import logging
 import aiohttp
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.storage import Store
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator
 from homeassistant.util import dt as dt_util
-from .parser import GOV_URL, MARKET_URL, parse_government, parse_market
+from .parser import GOV_URL, MARKET_URL, GovernmentDetailsRequired, parse_government, parse_market
 from .freshness import ERROR_INTERVAL, POLL_INTERVAL, retry_after_seconds
 
 _LOGGER = logging.getLogger(__name__)
@@ -57,10 +58,21 @@ class FuelCoordinator(DataUpdateCoordinator):
 
     async def _async_fetch(self):
         """Fetch and validate one source without affecting the other source."""
+        html = await self._async_fetch_text(self.url)
+        try:
+            return await self.hass.async_add_executor_job(self.parser, html)
+        except GovernmentDetailsRequired as err:
+            if self.source != 'government' or len(err.urls) > 10:
+                raise ValueError('Unexpected number of incomplete announcements') from err
+            pages = await asyncio.gather(*(self._async_fetch_text(url) for url in err.urls))
+            parser = partial(parse_government, details=dict(zip(err.urls, pages)))
+            return await self.hass.async_add_executor_job(parser, html)
+
+    async def _async_fetch_text(self, url):
         async with async_get_clientsession(self.hass).get(
-            self.url, timeout=aiohttp.ClientTimeout(total=30),
-            headers={'User-Agent': 'HomeAssistant-PolandFuelPrices/2.0.2'},
+            url, timeout=aiohttp.ClientTimeout(total=30),
+            headers={'User-Agent': 'HomeAssistant-PolandFuelPrices/2.0.4'},
         ) as response:
             response.raise_for_status()
             html = await response.text()
-        return await self.hass.async_add_executor_job(self.parser, html)
+        return html

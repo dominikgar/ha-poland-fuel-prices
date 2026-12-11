@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.0.4 — 2026-12-11
+
+- Support AutoCentrum's redesigned fuel cards and regional table using fuel URLs and semantic headers.
+- Treat explicit missing prices as unavailable only for the affected fuel; keep updating the remaining fuels.
+- Recognize official government announcements by title regardless of URL naming changes.
+- Fetch the linked official article when a teaser lacks complete prices/units, checking validity dates and rejecting conflicting values.
+- Add regression tests for both source changes, partial data and full-article recovery.
+
 ## 2.0.3 — 2026-11-01
 
 - Fix parsing of official validity ranges spanning two months, including the 31 October–2 November announcement.
