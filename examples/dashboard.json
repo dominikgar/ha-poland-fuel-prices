@@ -25,6 +25,11 @@
           }
         },
         {
+          "type": "markdown",
+          "title": "Pobieranie i zmiany danych",
+          "content": "{% for source, label in [('market', 'AutoCentrum'), ('government', 'Ministerstwo Energii')] %}\n{% set checked = 'sensor.poland_fuel_prices_' ~ source ~ '_last_success' %}\n{% set status = 'sensor.poland_fuel_prices_' ~ source ~ '_status' %}\n{% set changed = state_attr(status, 'last_data_change') %}\n{% set planned = state_attr(status, 'next_attempt') %}\n**{{ label }}** — {{ {'ok': 'pobieranie działa', 'stale': 'ostatnie zapisane dane', 'error': 'błąd pobierania'}.get(states(status), states(status)) }}\n\nOstatnie udane sprawdzenie: **{{ as_local(as_datetime(states(checked))).strftime('%d.%m.%Y %H:%M:%S') if has_value(checked) else 'brak' }}**{% if has_value(checked) %} ({{ [0, ((as_timestamp(now()) - as_timestamp(states(checked))) / 60) | int] | max }} min temu){% endif %}.\n\nOstatnia zaobserwowana zmiana danych: {{ as_local(as_datetime(changed)).strftime('%d.%m.%Y %H:%M:%S') if changed else 'śledzenie od wersji 2.0.5' }}.\n\nKolejne automatyczne sprawdzenie: {{ as_local(as_datetime(planned)).strftime('%d.%m.%Y %H:%M:%S') if planned else 'oczekuje na pierwsze pobranie' }}.\n\n{% endfor %}\nNowa data sprawdzenia przy tej samej cenie oznacza, że pobieranie działa, a źródło nie zmieniło danych. Brak zapowiedzianej ceny oznacza, że nie ma nowego komunikatu. Czas publikacji u wydawcy może różnić się od czasu pobrania. Śledzenie zmian danych rozpoczyna się od wersji 2.0.5."
+        },
+        {
           "type": "conditional",
           "conditions": [
             {
@@ -236,6 +241,11 @@
             "title": "AutoCentrum — brak aktualnego pobrania",
             "content": "{% if is_state('sensor.poland_fuel_prices_market_status', 'stale') %}**Wyświetlane ceny pochodzą z ostatniego udanego pobrania.** Nie udało się potwierdzić aktualnych danych u źródła. Ceny z pamięci podręcznej są pokazywane maksymalnie przez 24 godziny; daty ważności limitów nadal obowiązują.{% else %}**Źródło jest niedostępne i nie ma dostatecznie świeżych danych.** Ceny wrócą automatycznie po udanym pobraniu.{% endif %}\n\nOstatnie udane pobranie: {{ as_local(as_datetime(states('sensor.poland_fuel_prices_market_last_success'))).strftime('%d.%m.%Y %H:%M:%S') if has_value('sensor.poland_fuel_prices_market_last_success') else 'brak' }}."
           }
+        },
+        {
+          "type": "markdown",
+          "title": "Pobieranie i zmiany danych",
+          "content": "{% for source, label in [('market', 'AutoCentrum'), ('government', 'Ministerstwo Energii')] %}\n{% set checked = 'sensor.poland_fuel_prices_' ~ source ~ '_last_success' %}\n{% set status = 'sensor.poland_fuel_prices_' ~ source ~ '_status' %}\n{% set changed = state_attr(status, 'last_data_change') %}\n{% set planned = state_attr(status, 'next_attempt') %}\n**{{ label }}** — {{ {'ok': 'pobieranie działa', 'stale': 'ostatnie zapisane dane', 'error': 'błąd pobierania'}.get(states(status), states(status)) }}\n\nOstatnie udane sprawdzenie: **{{ as_local(as_datetime(states(checked))).strftime('%d.%m.%Y %H:%M:%S') if has_value(checked) else 'brak' }}**{% if has_value(checked) %} ({{ [0, ((as_timestamp(now()) - as_timestamp(states(checked))) / 60) | int] | max }} min temu){% endif %}.\n\nOstatnia zaobserwowana zmiana danych: {{ as_local(as_datetime(changed)).strftime('%d.%m.%Y %H:%M:%S') if changed else 'śledzenie od wersji 2.0.5' }}.\n\nKolejne automatyczne sprawdzenie: {{ as_local(as_datetime(planned)).strftime('%d.%m.%Y %H:%M:%S') if planned else 'oczekuje na pierwsze pobranie' }}.\n\n{% endfor %}\nNowa data sprawdzenia przy tej samej cenie oznacza, że pobieranie działa, a źródło nie zmieniło danych. Brak zapowiedzianej ceny oznacza, że nie ma nowego komunikatu. Czas publikacji u wydawcy może różnić się od czasu pobrania. Śledzenie zmian danych rozpoczyna się od wersji 2.0.5."
         },
         {
           "type": "conditional",

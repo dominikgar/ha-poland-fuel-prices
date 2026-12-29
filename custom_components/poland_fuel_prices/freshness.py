@@ -7,6 +7,15 @@ POLL_INTERVAL = timedelta(hours=1)
 ERROR_INTERVAL = timedelta(minutes=5)
 
 
+def updated_snapshot(parsed, previous, fetched_at):
+    """Distinguish a successful check from an observed source data change."""
+    metadata = {'last_success', 'last_data_change'}
+    previous_payload = {key: value for key, value in previous.items() if key not in metadata}
+    changed_at = previous.get('last_data_change') if parsed == previous_payload else None
+    return {**parsed, 'last_success': fetched_at,
+            'last_data_change': changed_at or fetched_at}
+
+
 def snapshot_age(data, now):
     try:
         fetched = datetime.fromisoformat(data['last_success'])

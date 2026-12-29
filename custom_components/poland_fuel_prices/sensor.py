@@ -64,7 +64,8 @@ class FuelSensor(FuelBase):
     @property
     def extra_state_attributes(self):
         data = self.coordinator.data or {}
-        attrs = {k: data.get(k) for k in ('source_url', 'last_attempt', 'last_success', 'last_error')}
+        attrs = {k: data.get(k) for k in ('source_url', 'last_attempt', 'last_success',
+                                        'last_data_change', 'next_attempt', 'last_error')}
         attrs['data_status'] = fetch_status(data, dt_util.utcnow())
         attrs['cached'] = not data.get('ok', False)
         attrs['cache_max_age_hours'] = CACHE_MAX_AGE.total_seconds() / 3600
@@ -108,6 +109,9 @@ class SourceSensor(FuelBase):
         age = snapshot_age(data, dt_util.utcnow())
         interval = self.coordinator.update_interval
         return {'source_url': self.coordinator.url, 'last_error': data.get('last_error'),
+                'last_data_change': data.get('last_data_change'),
+                'next_attempt': data.get('next_attempt'),
+                'age_measured_at': dt_util.utcnow().isoformat(),
                 'missing_fuels': [FUELS[code] for code in data.get('missing_fuels', [])],
                 'refresh_interval_minutes': interval.total_seconds() / 60 if interval else None,
                 'data_age_minutes': round(age.total_seconds() / 60, 1) if age is not None else None,

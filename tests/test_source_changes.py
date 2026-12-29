@@ -1,8 +1,8 @@
 """Regressions for redesigned market cards and renamed/incomplete official teasers."""
 import asyncio
-from datetime import date
+from datetime import date, datetime, timezone
 from pathlib import Path
-from unittest.mock import AsyncMock
+from unittest.mock import AsyncMock, patch
 
 from bs4 import BeautifulSoup
 import pytest
@@ -121,7 +121,9 @@ def test_coordinator_fetches_only_the_incomplete_official_article():
     obj.store = Store()
     obj.parser = obj._async_fetch.__func__.__globals__['parse_government']
     obj._async_fetch_text = AsyncMock(side_effect=[LISTING, DETAIL])
-    result = asyncio.run(obj._async_update_data())
+    clock = obj._async_update_data.__func__.__globals__['dt_util']
+    with patch.object(clock, 'utcnow', return_value=datetime(2026, 12, 11, 12, tzinfo=timezone.utc)):
+        result = asyncio.run(obj._async_update_data())
     assert result['ok'] is True
     assert result['records'][0]['prices']['on'] == 6.99
     assert [c.args[0] for c in obj._async_fetch_text.await_args_list] == [p.GOV_URL, URL]

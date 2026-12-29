@@ -154,7 +154,7 @@ def government_prices(text):
     return result
 
 
-def parse_government(html, details=None):
+def parse_government(html, details=None, today=None):
     soup = BeautifulSoup(html, 'html.parser')
     records = []
     errors = 0
@@ -176,6 +176,10 @@ def parse_government(html, details=None):
             continue
         try:
             start, end = effective_dates(title)
+            # Expired notices must not trigger detail downloads or block new prices.
+            # The caller supplies the Polish calendar day; offline analysis may omit it.
+            if today is not None and end < today.isoformat():
+                continue
             intro = item.select_one('.intro')
             text = intro.get_text(' ', strip=True) if intro else ''
             try:

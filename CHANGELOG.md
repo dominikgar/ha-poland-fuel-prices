@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.0.5 — 2026-12-29
+
+- Exclude expired government notices before price validation and detail downloads so unavailable archived articles cannot block current prices.
+- Use the Polish calendar day for current/future notice filtering, including the UTC midnight boundary.
+- Track last observed source-data change separately from the last successful fetch, preserving the change timestamp across repeated checks and restarts.
+- Expose the next planned check and the diagnostic age measurement time; clarify live freshness and unchanged prices in the dashboard.
+- Add regression tests for archive failures, change tracking and retry scheduling.
+
 ## 2.0.4 — 2026-12-11
 
 - Support AutoCentrum's redesigned fuel cards and regional table using fuel URLs and semantic headers.

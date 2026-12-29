@@ -31,6 +31,8 @@ Regionalne minimum i maksimum nie oznaczają najtańszej i najdroższej stacji w
 
 Integracja pobiera listę wiadomości ministerstwa i rozpoznaje komunikaty po tytule, niezależnie od zmieniających się nazw adresów. Odczytuje kompletną stawkę, datę publikacji oraz jawnie podany okres obowiązywania. Gdy zajawka nie zawiera wszystkich cen z jednostką zł/l, pobiera pełny komunikat z oficjalnej strony ministerstwa i sprawdza zgodność dat oraz kompletność cen. Nie dopowiada brakujących jednostek. `source_url` wskazuje listę wiadomości, a `announcement_url` prowadzi do komunikatu.
 
+Podczas bieżącego pobierania uwzględnia wyłącznie komunikaty obowiązujące dzisiaj lub w przyszłości według daty w Polsce. Wygasłe komunikaty nie wywołują dodatkowych pobrań i nie blokują aktualnych cen, jeżeli ich archiwalne strony są niedostępne.
+
 AutoCentrum jest odczytywane zarówno w starszym, jak i nowszym układzie strony. Oznaczenie „-” oznacza brak ceny dla danego paliwa: tylko odpowiednie sensory pozostają niedostępne, pozostałe ceny są aktualizowane normalnie. Diagnostyczny atrybut `missing_fuels` wskazuje paliwa bez średniej krajowej. Brak ceny nie jest zastępowany zerem ani historyczną stawką.
 
 Obsługiwane są pojedyncze dni i zakresy dat w jednym miesiącu, między miesiącami (np. 31 października–2 listopada 2026 r.) oraz między latami, gdy oba lata są jawnie podane. Niepoprawne lub niejednoznaczne daty są odrzucane.
@@ -41,11 +43,15 @@ Każde źródło jest sprawdzane niezależnie **co godzinę**, dodatkowo o lokal
 
 - `last_success` — ostatnie udane pobranie i rozpoznanie danych.
 - `last_attempt` — ostatnia próba odświeżenia, również nieudana.
+- `last_data_change` — ostatnia zaobserwowana zmiana danych źródła; od wersji 2.0.5 nie zmienia się przy ponownym pobraniu identycznych danych. Pierwsze pobranie po aktualizacji rozpoczyna śledzenie. To nie jest deklarowana przez wydawcę data publikacji ani wyłącznie zmiana kwoty ceny.
+- `next_attempt` — planowany termin kolejnego automatycznego sprawdzenia, uwzględniający rzeczywisty interwał po błędzie; ręczne odświeżenie lub restart może go zmienić.
 - `last_error` i status `ok` / `stale` / `error` — wynik sprawdzenia źródła; `stale` oznacza ostatnie zapisane dane po nieudanym pobraniu.
 - `source_updated_text` — informacja AutoCentrum o aktualizacji jego danych, jeśli jest dostępna.
 - `published_on`, `valid_from`, `valid_to` — daty publikacji i obowiązywania limitów.
 
 Czas pobrania strony nie jest datą aktualizacji danych u wydawcy. Znaczniki czasu są zapisywane ze strefą UTC, a interfejs HA wyświetla je lokalnie. Okres obowiązywania polskich limitów jest liczony według `Europe/Warsaw`.
+
+Identyczna cena przy nowym `last_success` oznacza udane sprawdzenie bez zmiany danych, a nie zatrzymanie pobierania. Diagnostyczny `data_age_minutes` jest pomiarem z chwili `age_measured_at`; przykład pulpitu oblicza wiek pobrania na żywo z daty `last_success`.
 
 Po błędzie źródła ostatnie poprawne dane są wyświetlane przez maksymalnie **24 godziny od udanego pobrania**, także po restarcie. Status źródła i atrybut `data_status` zmieniają się na `stale`, a `cached: true` oznacza dane z pamięci podręcznej. To ostatnie znane ceny, nie potwierdzenie bieżących cen w niedostępnym serwisie. Błąd nie nadaje im nowej daty sukcesu. Po przekroczeniu 24 godzin ceny stają się `unavailable`, a status zmienia się na `error`.
 

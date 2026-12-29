@@ -4,6 +4,7 @@ import importlib.util
 import sys
 import types
 from datetime import datetime, timezone
+from zoneinfo import ZoneInfo
 from pathlib import Path
 from unittest.mock import AsyncMock, patch
 import aiohttp
