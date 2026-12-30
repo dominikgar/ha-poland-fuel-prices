@@ -10,13 +10,15 @@ PLATFORMS = [Platform.SENSOR, Platform.BUTTON]
 async def async_setup_entry(hass, entry):
     coordinators = {source: FuelCoordinator(hass, entry, source)
                     for source in ('market', 'government')}
-    await asyncio.gather(*(coordinator.async_config_entry_first_refresh()
+    await asyncio.gather(*(coordinator.async_restore_cached_data()
                            for coordinator in coordinators.values()))
     entry.runtime_data = coordinators
-    # Recompute validity on local midnight even if price values have not changed.
+    for coordinator in coordinators.values():
+        coordinator.async_start_daily_schedule()
+    # Recompute legal validity locally at midnight; never fetch at midnight.
     async def midnight(now):
-        await asyncio.gather(*(coordinator.async_request_refresh()
-                               for coordinator in coordinators.values()))
+        for coordinator in coordinators.values():
+            coordinator.async_update_listeners()
     entry.async_on_unload(async_track_time_change(hass, midnight, hour=0, minute=0, second=5))
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     return True

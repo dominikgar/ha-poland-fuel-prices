@@ -7,6 +7,7 @@ from homeassistant.helpers.update_coordinator import CoordinatorEntity
 from homeassistant.util import dt as dt_util
 from .parser import FUELS, select_record
 from .freshness import CACHE_MAX_AGE, fetch_status, snapshot_age, usable_snapshot
+from .schedule import FETCH_SCHEDULE
 
 PARALLEL_UPDATES = 0
 
@@ -67,7 +68,7 @@ class FuelSensor(FuelBase):
         attrs = {k: data.get(k) for k in ('source_url', 'last_attempt', 'last_success',
                                         'last_data_change', 'next_attempt', 'last_error')}
         attrs['data_status'] = fetch_status(data, dt_util.utcnow())
-        attrs['cached'] = not data.get('ok', False)
+        attrs['cached'] = data.get('cached', not data.get('ok', False))
         attrs['cache_max_age_hours'] = CACHE_MAX_AGE.total_seconds() / 3600
         if self.coordinator.source == 'market':
             attrs['source_updated_text'] = data.get('source_updated_text')
@@ -107,12 +108,12 @@ class SourceSensor(FuelBase):
     def extra_state_attributes(self):
         data = self.coordinator.data or {}
         age = snapshot_age(data, dt_util.utcnow())
-        interval = self.coordinator.update_interval
         return {'source_url': self.coordinator.url, 'last_error': data.get('last_error'),
                 'last_data_change': data.get('last_data_change'),
                 'next_attempt': data.get('next_attempt'),
                 'age_measured_at': dt_util.utcnow().isoformat(),
                 'missing_fuels': [FUELS[code] for code in data.get('missing_fuels', [])],
-                'refresh_interval_minutes': interval.total_seconds() / 60 if interval else None,
+                'refresh_interval_minutes': 1440,
+                'fetch_schedule': FETCH_SCHEDULE,
                 'data_age_minutes': round(age.total_seconds() / 60, 1) if age is not None else None,
                 'cache_max_age_hours': CACHE_MAX_AGE.total_seconds() / 3600}

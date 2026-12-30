@@ -18,14 +18,15 @@ def load_coordinator():
         module = types.ModuleType(name)
         module.__path__ = []
         modules[name] = module
-    for name in ['homeassistant.helpers.aiohttp_client', 'homeassistant.helpers.storage', 'homeassistant.helpers.update_coordinator', 'homeassistant.util.dt']:
+    for name in ['homeassistant.helpers.aiohttp_client', 'homeassistant.helpers.event', 'homeassistant.helpers.storage', 'homeassistant.helpers.update_coordinator', 'homeassistant.util.dt']:
         modules[name] = types.ModuleType(name)
     modules['homeassistant.helpers.aiohttp_client'].async_get_clientsession = lambda hass: hass.session
     modules['homeassistant.helpers.storage'].Store = object
+    modules['homeassistant.helpers.event'].async_track_point_in_utc_time = lambda *args: lambda: None
     modules['homeassistant.helpers.update_coordinator'].DataUpdateCoordinator = object
     modules['homeassistant.util.dt'].utcnow = lambda: datetime.now(timezone.utc)
     with patch.dict(sys.modules, modules):
-        for name in ['parser', 'freshness', 'coordinator']:
+        for name in ['parser', 'freshness', 'schedule', 'coordinator']:
             spec = importlib.util.spec_from_file_location('fuel_test.' + name, ROOT / (name + '.py'))
             module = importlib.util.module_from_spec(spec)
             sys.modules['fuel_test.' + name] = module
@@ -33,6 +34,7 @@ def load_coordinator():
         result = sys.modules['fuel_test.coordinator'].FuelCoordinator
     sys.modules.pop('fuel_test.parser', None)
     sys.modules.pop('fuel_test.freshness', None)
+    sys.modules.pop('fuel_test.schedule', None)
     sys.modules.pop('fuel_test.coordinator', None)
     return result
 
@@ -59,6 +61,8 @@ class Store:
         self.saved = None
     async def async_save(self, data):
         self.saved = data
+    async def async_load(self):
+        return getattr(self, 'loaded', None)
 
 
 class Hass:
@@ -111,4 +115,5 @@ def test_parser_failure_preserves_saved_data():
     assert result['ok'] is False
     assert result['last_success'] == '2026-10-12T12:00:00+00:00'
     assert result['records'] == coordinator.snapshot['records']
-    assert coordinator.store.saved is None
+    assert coordinator.store.saved['snapshot'] == coordinator.snapshot
+    assert coordinator.store.saved['outcome']['last_error'] == 'format changed'

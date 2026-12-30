@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.0.6 — 2026-12-29
+
+- Fetch each source once daily at 18:00 Europe/Warsaw; remove hourly polling and automatic short retries.
+- Restore cached prices and saved attempt outcomes on startup without fetching; midnight only recomputes legal validity locally.
+- Preserve the daily local time across DST and defer to a later daily slot when required by HTTP Retry-After.
+- Keep cached data for at most 27 hours to cover a 25-hour day and the alert grace period; government validity dates remain strict.
+- Add daily scheduling, restart, DST and failure-persistence regression tests.
+
 ## 2.0.5 — 2026-12-29
 
 - Exclude expired government notices before price validation and detail downloads so unavailable archived articles cannot block current prices.

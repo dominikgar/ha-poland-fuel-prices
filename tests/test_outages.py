@@ -35,14 +35,15 @@ def test_maintenance_respects_retry_after_and_preserves_original_snapshot():
     before = dict(obj.snapshot)
     result = asyncio.run(obj._async_update_data())
     assert obj._async_fetch.await_count == 1
-    assert obj.update_interval == timedelta(hours=1)
+    assert datetime.fromisoformat(result['next_attempt']) > datetime.now(timezone.utc)
     assert result['last_success'] == before['last_success']
     assert obj.snapshot == before
-    assert obj.store.saved is None
+    assert obj.store.saved['snapshot'] == before
+    assert obj.store.saved['outcome']['last_error']
     assert freshness.fetch_status(result, NOW) == 'stale'
 
 
-def test_temporary_dns_failure_recovers_without_waiting_an_hour():
+def test_temporary_dns_failure_waits_for_next_daily_or_manual_fetch():
     obj = coordinator()
     obj._async_fetch = AsyncMock(side_effect=[
         aiohttp.ClientConnectionError('DNS timed out'),
@@ -50,25 +51,26 @@ def test_temporary_dns_failure_recovers_without_waiting_an_hour():
     ])
     with patch('asyncio.sleep', new_callable=AsyncMock) as sleep:
         result = asyncio.run(obj._async_update_data())
-    assert obj._async_fetch.await_count == 2
-    sleep.assert_awaited_once_with(1)
-    assert result['ok'] is True and result['last_error'] is None
-    assert obj.update_interval == timedelta(hours=1)
-    assert obj.store.saved['prices']['pb']['avg'] == 6.70
+    assert obj._async_fetch.await_count == 1
+    sleep.assert_not_awaited()
+    assert result['ok'] is False
+    recovered = asyncio.run(obj._async_update_data())
+    assert recovered['ok'] is True and recovered['last_error'] is None
+    assert obj.store.saved['snapshot']['prices']['pb']['avg'] == 6.70
 
 
-def test_persistent_network_error_retries_three_times_then_every_five_minutes():
+def test_persistent_network_error_does_not_retry_between_daily_fetches():
     obj = coordinator()
     obj._async_fetch = AsyncMock(side_effect=aiohttp.ClientConnectionError('offline'))
     with patch('asyncio.sleep', new_callable=AsyncMock):
         result = asyncio.run(obj._async_update_data())
-    assert obj._async_fetch.await_count == 3
-    assert obj.update_interval == timedelta(minutes=5)
+    assert obj._async_fetch.await_count == 1
+    assert datetime.fromisoformat(result['next_attempt']) > datetime.now(timezone.utc)
     assert result['ok'] is False
 
 
 @pytest.mark.parametrize('hours,usable,status', [(0, True, 'stale'),
-    (23.9, True, 'stale'), (24, True, 'stale'), (24.01, False, 'error')])
+    (26.9, True, 'stale'), (27, True, 'stale'), (27.01, False, 'error')])
 def test_cache_has_a_strict_age_limit(hours, usable, status):
     data = {'ok': False, 'last_success': (NOW - timedelta(hours=hours)).isoformat()}
     assert freshness.usable_snapshot(data, NOW) is usable

@@ -81,7 +81,7 @@ def test_repeated_fetch_updates_check_time_but_not_observed_change_time():
         second = asyncio.run(obj._async_update_data())
     assert second['last_success'] != first['last_success']
     assert second['last_data_change'] == first['last_data_change']
-    assert second['next_attempt'] == (NOW + timedelta(hours=2)).isoformat()
+    assert second['next_attempt'] == '2026-12-29T17:00:00+00:00'
     obj._async_fetch.return_value = {'prices': {'pb': {'avg': 6.01}}}
     with patch.object(clock, 'utcnow', return_value=NOW + timedelta(hours=2)):
         changed = asyncio.run(obj._async_update_data())
@@ -100,7 +100,7 @@ def test_error_preserves_check_and_change_times_and_sets_actual_retry_schedule()
         failed = asyncio.run(obj._async_update_data())
     assert failed['last_success'] == good['last_success']
     assert failed['last_data_change'] == good['last_data_change']
-    assert failed['next_attempt'] == (NOW + timedelta(hours=1, minutes=5)).isoformat()
+    assert failed['next_attempt'] == '2026-12-29T17:00:00+00:00'
 
 
 def test_observed_change_time_survives_reload_from_saved_snapshot():
@@ -113,4 +113,4 @@ def test_observed_change_time_survives_reload_from_saved_snapshot():
     with patch.object(clock, 'utcnow', return_value=NOW):
         result = asyncio.run(obj._async_update_data())
     assert result['last_data_change'] == (NOW - timedelta(days=1)).isoformat()
-    assert obj.store.saved['last_data_change'] == result['last_data_change']
+    assert obj.store.saved['snapshot']['last_data_change'] == result['last_data_change']

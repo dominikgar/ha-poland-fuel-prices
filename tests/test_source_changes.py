@@ -127,4 +127,4 @@ def test_coordinator_fetches_only_the_incomplete_official_article():
     assert result['ok'] is True
     assert result['records'][0]['prices']['on'] == 6.99
     assert [c.args[0] for c in obj._async_fetch_text.await_args_list] == [p.GOV_URL, URL]
-    assert obj.store.saved['last_success'] == result['last_success']
+    assert obj.store.saved['snapshot']['last_success'] == result['last_success']

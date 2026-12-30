@@ -4,7 +4,7 @@
 
 Custom component dla Home Assistanta: średnie ceny paliw w Polsce oraz oficjalne, obowiązujące i zapowiedziane limity cen. Działa na serwerze HA, bez dodatkowego komputera, crona i tokenu dostępu.
 
-English: A Home Assistant custom integration for Polish national/regional fuel price averages and official current/announced government price caps. Hourly polling, independent source status, fetch timestamps and manual refresh.
+English: A Home Assistant custom integration for Polish national/regional fuel price averages and official current/announced government price caps. Daily fetching at 18:00 Europe/Warsaw, independent source status, fetch timestamps and manual refresh.
 
 ## Instalacja przez HACS
 
@@ -39,13 +39,13 @@ Obsługiwane są pojedyncze dni i zakresy dat w jednym miesiącu, między miesi�
 
 ## Aktualność i błędy
 
-Każde źródło jest sprawdzane niezależnie **co godzinę**, dodatkowo o lokalnej północy HA i przyciskiem `button.poland_fuel_prices_refresh`.
+Każde źródło jest pobierane **raz dziennie o 18:00 czasu Europe/Warsaw**. Harmonogram jest zakotwiczony w godzinie lokalnej i uwzględnia zmianę czasu. Restart HA odtwarza dane z pamięci podręcznej bez dodatkowego pobrania. O północy jedynie przeliczana jest ważność zapisanych limitów, bez połączenia ze źródłami. Przycisk `button.poland_fuel_prices_refresh` pozwala świadomie wykonać dodatkowe pobranie ręczne.
 
 - `last_success` — ostatnie udane pobranie i rozpoznanie danych.
 - `last_attempt` — ostatnia próba odświeżenia, również nieudana.
 - `last_data_change` — ostatnia zaobserwowana zmiana danych źródła; od wersji 2.0.5 nie zmienia się przy ponownym pobraniu identycznych danych. Pierwsze pobranie po aktualizacji rozpoczyna śledzenie. To nie jest deklarowana przez wydawcę data publikacji ani wyłącznie zmiana kwoty ceny.
 - `next_attempt` — planowany termin kolejnego automatycznego sprawdzenia, uwzględniający rzeczywisty interwał po błędzie; ręczne odświeżenie lub restart może go zmienić.
-- `last_error` i status `ok` / `stale` / `error` — wynik sprawdzenia źródła; `stale` oznacza ostatnie zapisane dane po nieudanym pobraniu.
+- `last_error` i status `ok` / `stale` / `error` / `waiting` — wynik sprawdzenia źródła; `stale` oznacza ostatnie zapisane dane po nieudanym pobraniu.
 - `source_updated_text` — informacja AutoCentrum o aktualizacji jego danych, jeśli jest dostępna.
 - `published_on`, `valid_from`, `valid_to` — daty publikacji i obowiązywania limitów.
 
@@ -53,11 +53,11 @@ Czas pobrania strony nie jest datą aktualizacji danych u wydawcy. Znaczniki cza
 
 Identyczna cena przy nowym `last_success` oznacza udane sprawdzenie bez zmiany danych, a nie zatrzymanie pobierania. Diagnostyczny `data_age_minutes` jest pomiarem z chwili `age_measured_at`; przykład pulpitu oblicza wiek pobrania na żywo z daty `last_success`.
 
-Po błędzie źródła ostatnie poprawne dane są wyświetlane przez maksymalnie **24 godziny od udanego pobrania**, także po restarcie. Status źródła i atrybut `data_status` zmieniają się na `stale`, a `cached: true` oznacza dane z pamięci podręcznej. To ostatnie znane ceny, nie potwierdzenie bieżących cen w niedostępnym serwisie. Błąd nie nadaje im nowej daty sukcesu. Po przekroczeniu 24 godzin ceny stają się `unavailable`, a status zmienia się na `error`.
+Po błędzie źródła ostatnie poprawne dane są wyświetlane przez maksymalnie **27 godzin od udanego pobrania**, także po restarcie. Status źródła i atrybut `data_status` zmieniają się na `stale`, a `cached: true` oznacza dane z pamięci podręcznej. To ostatnie znane ceny, nie potwierdzenie bieżących cen w niedostępnym serwisie. Błąd nie nadaje im nowej daty sukcesu. Po przekroczeniu 27 godzin ceny stają się `unavailable`, a status zmienia się na `error`.
 
-Przejściowe błędy połączenia są ponawiane do trzech razy w jednym cyklu. Po nieudanym cyklu kolejna próba następuje za 5 minut. Gdy serwer zwróci `Retry-After` (np. przerwa techniczna HTTP 503), integracja nie wykonuje natychmiastowych ponowień i ustawia kolejny cykl nie wcześniej niż wskazał serwer. Po odzyskaniu połączenia wraca godzinny interwał. Ręczny przycisk wymusza sprawdzenie obu źródeł niezależnie od harmonogramu.
+W jednym dziennym cyklu wykonywana jest jedna próba dla każdego źródła, bez szybkich ponowień po błędzie. Następna automatyczna próba przypada kolejnego dnia o 18:00. Gdy serwer zwróci `Retry-After`, wybierana jest pierwsza dzienna pora nie wcześniejsza niż wskazany termin. Ręczny przycisk może świadomie wymusić dodatkowe sprawdzenie. Wynik nieudanej próby jest zapamiętywany także po restarcie; restart nie ponawia zapytania. Status `waiting` oznacza oczekiwanie na pierwsze zaplanowane pobranie, gdy nie ma jeszcze danych.
 
-Także dla danych z pamięci podręcznej limity rządowe są wybierane wyłącznie według opublikowanych dat obowiązywania. Brak przyszłego komunikatu daje `unknown` dla limitu zapowiedzianego. Brak komunikatu obejmującego dzisiejszą datę daje `unavailable` dla limitu aktualnego. Komponent nie przedłuża samodzielnie ważności historycznych stawek. Atrybuty źródła pokazują wiek danych oraz faktyczny interwał kolejnej próby.
+Także dla danych z pamięci podręcznej limity rządowe są wybierane wyłącznie według opublikowanych dat obowiązywania. Brak przyszłego komunikatu daje `unknown` dla limitu zapowiedzianego. Brak komunikatu obejmującego dzisiejszą datę daje `unavailable` dla limitu aktualnego. Komponent nie przedłuża samodzielnie ważności historycznych stawek. Limit pamięci podręcznej 27 godzin obejmuje 25-godzinny dzień przy zmianie czasu oraz dwugodzinny zapas po planowanym pobraniu. Atrybuty źródła pokazują harmonogram i termin kolejnej próby. Powiadomienia o awarii należy odnosić do braku udanego pobrania od zaplanowanej pory, np. sprawdzać o 20:00 wynik pobrania o 18:00, zamiast alarmować po dwóch godzinach od poprzedniego sukcesu.
 
 ## Encje
 

@@ -2,9 +2,8 @@
 from datetime import datetime, timedelta, timezone
 from email.utils import parsedate_to_datetime
 
-CACHE_MAX_AGE = timedelta(hours=24)
-POLL_INTERVAL = timedelta(hours=1)
-ERROR_INTERVAL = timedelta(minutes=5)
+CACHE_MAX_AGE = timedelta(hours=27)  # A 25-hour DST day plus the two-hour alert grace.
+POLL_INTERVAL = timedelta(days=1)
 
 
 def updated_snapshot(parsed, previous, fetched_at):
@@ -33,7 +32,9 @@ def usable_snapshot(data, now):
 
 
 def fetch_status(data, now):
-    if data.get('ok'):
+    if data.get('awaiting_schedule'):
+        return 'waiting'
+    if data.get('ok') and usable_snapshot(data, now):
         return 'ok'
     return 'stale' if usable_snapshot(data, now) else 'error'
 
